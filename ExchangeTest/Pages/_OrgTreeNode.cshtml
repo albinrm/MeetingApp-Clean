@@ -1,0 +1,137 @@
+﻿@model ExchangeTest.Pages.OrganizationTreeModel.OrgTreeNode
+@{
+ System.Threading.Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("sv-SE");
+}
+
+<div class="tree-node">
+    <div class="org-node level-@Model.Level @Model.GetStatusClass()" style="border-color: @Model.GetDepartmentColor()">
+        <div class="node-header">
+            <div class="node-info">
+                <a href="/ViewMeetings?SubordinateId=@Model.Id" class="node-name node-link">@Model.Name</a>
+                @* Possible future requirement *@
+                @* <div class="node-position">@Model.Position</div> *@ 
+                @* <div class="node-department">@Model.Department</div> *@
+            </div>
+            <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 8px;">
+                @if (Model.Level == 0)
+                {
+                    <span class="level-indicator">Du (Rot)</span>
+                }
+                else
+                {
+                    <span class="level-indicator">@Model.Level led</span>
+                    <span class="status-indicator @Model.GetStatusClass()">
+                        @Model.GetMeetingStatus()
+                    </span>
+                }
+            </div>
+        </div>
+
+        @if (Model.Level > 0)
+        {
+            <div class="meeting-info">
+                <div class="meeting-detail">
+                    <div class="meeting-label">Senaste möte</div>
+                    <div class="meeting-value">
+                        @if (Model.LastMeetingDate.HasValue)
+                        {
+                            @Model.LastMeetingDate.Value.ToString("dd MMM yyyy")
+                            <br>
+                            <small style="color: #6c757d;">(@Model.DaysSinceLastMeeting dag@(Model.DaysSinceLastMeeting == 1 ? "" : "ar") sedan)</small>
+                        }
+                        else
+                        {
+                            <span style="color: #e74c3c;">Inga möten</span>
+                        }
+                    </div>
+                </div>
+
+                <div class="meeting-detail">
+                    <div class="meeting-label">Nästa möte</div>
+                    <div class="meeting-value">
+                        @if (Model.NextScheduledMeetingDate.HasValue)
+                        {
+                            var daysUntil = (Model.NextScheduledMeetingDate.Value.Date - DateTime.Today).Days;
+                            @Model.NextScheduledMeetingDate.Value.ToString("dd MMM yyyy")
+                            <br>
+                            <small style="color: #6c757d;">
+                                @if (daysUntil == 0)
+                                {
+                                    <span>Idag</span>
+                                }
+                                else if (daysUntil == 1)
+                                {
+                                    <span>Imorgon</span>
+                                }
+                                else if (daysUntil > 0)
+                                {
+                                    <span>Om @daysUntil dagar</span>
+                                }
+                                else
+                                {
+                                    <span style="color: #e74c3c;">@Math.Abs(daysUntil) dag@(Math.Abs(daysUntil) == 1 ? "" : "ar") försenat</span>
+                                }
+                            </small>
+                        }
+                        else
+                        {
+                            <span style="color: #f39c12;">Inte inbokat</span>
+                        }
+                    </div>
+                </div>
+
+                <div class="meeting-detail">
+                    <div class="meeting-label">Mötesintervall</div>
+                    <div class="meeting-value">
+                        @Model.MeetingIntervalDays dag@(Model.MeetingIntervalDays == 1 ? "" : "ar")
+                    </div>
+                </div>
+            </div>
+
+            @if (Model.MeetingComplianceHistory.Any())
+            {
+                <div class="compliance-history">
+                    <span style="font-size: 12px; color: #6c757d; margin-right: 8px;">Möteshistorik:</span>
+                    @for (int i = 0; i < Model.MeetingComplianceHistory.Count; i++)
+                    {
+                        <div class="compliance-indicator @(Model.MeetingComplianceHistory[i] ? "met" : "missed")"
+                             title="Period @(i + 1) (@(Model.MeetingComplianceHistory[i] ? "Met" : "Missed"))">
+                            @if (Model.MeetingComplianceHistory[i])
+                            {
+                                <span>✓</span>
+                            }
+                            else
+                            {
+                                <span>✗</span>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        }
+        else
+        {
+            @* Root node (current user) gets different display *@
+            <div style="text-align: center; padding: 10px; background: rgba(255, 255, 255, 0.2); border-radius: 6px; margin-top: 10px;">
+                <strong>Your Organization</strong>
+                @if (Model.Children.Any())
+                {
+                    <div style="font-size: 13px; color: rgba(255, 255, 255, 0.8); margin-top: 4px;">
+                        @Model.TotalDescendants total people • @Model.Children.Count direct report@(Model.Children.Count == 1 ? "" : "s")
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    @* Render children with improved layout *@
+    @if (Model.Children.Any())
+    {
+        <div class="tree-children @Model.GetLayoutClass() @(Model.Children.Count == 1 ? "single-child" : "")">
+            @foreach (var child in Model.Children)
+            {
+                @await Html.PartialAsync("_OrgTreeNode", child)
+            }
+        </div>
+    }
+</div>

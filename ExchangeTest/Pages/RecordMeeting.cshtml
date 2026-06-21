@@ -1,0 +1,195 @@
+﻿@page "/RecordMeeting"
+@model ExchangeTest.Pages.RecordMeetingModel
+@{
+    ViewData["Title"] = "Spela in möte";
+}
+
+<div class="container" style="max-width: 800px; margin: 0 auto; padding: 20px;">
+    <div class="header text-center mb-4">
+        @if (!string.IsNullOrEmpty(Model.SubordinateFirstName))
+        {
+            <h1>🎙️ Nytt möte med @Model.SubordinateFirstName</h1>
+        }
+        else
+        {
+            <h1>🎙️ Nytt möte</h1>
+        }
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger">@Model.ErrorMessage</div>
+    }
+
+    <form method="post" asp-page-handler="CompleteMeeting">
+        <input type="hidden" name="SubordinateId" value="@Model.SubordinateId" />
+        <input type="hidden" id="hasRecording" name="HasRecording" value="false" />
+        <input type="hidden" id="recordingData" name="RecordingData" value="" />
+
+        <!-- Meeting Details -->
+        <div class="section mb-4">
+            <h3>Mötesdetaljer</h3>
+
+            <div class="form-group">
+                <label class="form-label">Ämne</label>
+                <input type="text" name="Subject" class="form-control"
+                       value="@(string.IsNullOrEmpty(Model.Subject) ? "Individuellt möte" : Model.Subject)" required />
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Anteckningar</label>
+                <textarea name="Notes" class="form-control" rows="6"
+                          placeholder="Skriv dina anteckningar här...">@Model.Notes</textarea>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Språk för transkribering</label>
+                <select name="TranscriptionLanguage" class="form-control">
+                    <option value="sv-SE" selected>Svenska</option>
+                    <option value="en-US">English</option>
+                    <option value="fa-IR">فارسی (Farsi)</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Recording Section -->
+        <div class="recording-controls text-center mb-4" style="background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1);">
+            <h4>Ljudinspelning (valfritt)</h4>
+            <div id="recordingStatus" style="font-size: 18px; font-weight: 600; margin-bottom: 20px;">Redo att spela in</div>
+
+            <button type="button" id="recordButton" class="btn btn-danger btn-lg" style="width: 120px; height: 120px; border-radius: 50%; font-size: 24px; margin: 20px;">
+                🎙️
+            </button>
+
+            <div id="recordingTimer" style="font-size: 32px; font-weight: bold; color: #e74c3c; margin: 15px 0;">00:00</div>
+            <div id="statusMessage" class="mt-3"></div>
+        </div>
+
+        <!-- Complete Meeting Button -->
+        <div class="text-center">
+            <button type="submit" class="btn btn-success btn-lg" onclick="return handleFormSubmit()">
+                ✅ Slutför möte
+            </button>
+            <div class="mt-2">
+                <small class="text-muted">Skapar mötet med dina anteckningar. Ljudtranskribering läggs till automatiskt om inspelning gjorts.</small>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let isRecording = false;
+        let recordingStartTime = null;
+        let timerInterval = null;
+        let finalAudioBlob = null;
+
+        document.getElementById('recordButton').addEventListener('click', toggleRecording);
+
+        async function toggleRecording() {
+            if (!isRecording) {
+                await startRecording();
+            } else {
+                await stopRecording();
+            }
+        }
+
+        async function startRecording() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+
+                mediaRecorder.ondataavailable = event => {
+                    if (event.data.size > 0) {
+                        audioChunks.push(event.data);
+                    }
+                };
+
+                mediaRecorder.onstop = () => {
+                    finalAudioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                    document.getElementById('hasRecording').value = 'true';
+
+                    // Convert to base64 for form submission
+                    const reader = new FileReader();
+                    reader.onloadend = () => {
+                        document.getElementById('recordingData').value = reader.result;
+                    };
+                    reader.readAsDataURL(finalAudioBlob);
+                };
+
+                mediaRecorder.start();
+                isRecording = true;
+                recordingStartTime = Date.now();
+
+                updateUI();
+                startTimer();
+                updateStatus('🎙️ Spelar in...', 'info');
+
+            } catch (error) {
+                console.error('Recording failed:', error);
+                updateStatus(`❌ Inspelning misslyckades: ${error.message}`, 'error');
+            }
+        }
+
+        async function stopRecording() {
+            if (mediaRecorder && mediaRecorder.state === 'recording') {
+                mediaRecorder.stop();
+                mediaRecorder.stream.getTracks().forEach(track => track.stop());
+            }
+
+            isRecording = false;
+            stopTimer();
+            updateUI();
+            updateStatus('✅ Inspelning klar! Tryck "Slutför möte" för att spara.', 'success');
+        }
+
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                const elapsed = Math.floor((Date.now() - recordingStartTime) / 1000);
+                const minutes = Math.floor(elapsed / 60).toString().padStart(2, '0');
+                const seconds = (elapsed % 60).toString().padStart(2, '0');
+                document.getElementById('recordingTimer').textContent = `${minutes}:${seconds}`;
+            }, 1000);
+        }
+
+        function stopTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        }
+
+        function updateUI() {
+            const button = document.getElementById('recordButton');
+            const status = document.getElementById('recordingStatus');
+
+            if (isRecording) {
+                button.textContent = '⏹️';
+                button.className = 'btn btn-secondary btn-lg';
+                status.textContent = 'Spelar in...';
+            } else {
+                button.textContent = '🎙️';
+                button.className = 'btn btn-danger btn-lg';
+                status.textContent = finalAudioBlob ? 'Inspelning klar' : 'Redo att spela in';
+            }
+        }
+
+        function updateStatus(message, type) {
+            const statusElement = document.getElementById('statusMessage');
+            statusElement.textContent = message;
+            statusElement.className = `mt-3 alert alert-${type === 'error' ? 'danger' : type === 'success' ? 'success' : 'info'}`;
+        }
+
+        function handleFormSubmit() {
+            if (isRecording) {
+                alert('Stoppa inspelningen först innan du slutför mötet.');
+                return false; // Prevent submission
+            }
+
+            return true; // Allow normal form submission
+        }
+    </script>
+}

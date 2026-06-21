@@ -1,0 +1,166 @@
+﻿@page
+@model ExchangeTest.Pages.ExchangeTestModel
+@{
+    ViewData["Title"] = "Exchange Authentication Test";
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>@ViewData["Title"]</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 30px;
+            background-color: #f8f9fa;
+        }
+
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #34495e;
+        }
+
+        input[type="email"], input[type="password"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e1e5e9;
+            border-radius: 6px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+            input[type="email"]:focus, input[type="password"]:focus {
+                outline: none;
+                border-color: #3498db;
+            }
+
+        .btn {
+            background-color: #3498db;
+            color: white;
+            padding: 14px 28px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            width: 100%;
+            transition: background-color 0.3s;
+        }
+
+            .btn:hover {
+                background-color: #2980b9;
+            }
+
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            border-radius: 6px;
+            border-left: 5px solid;
+        }
+
+        .success {
+            background-color: #d4edda;
+            border-left-color: #28a745;
+            color: #155724;
+        }
+
+        .error {
+            background-color: #f8d7da;
+            border-left-color: #dc3545;
+            color: #721c24;
+        }
+
+        .details {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 4px;
+            margin-top: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            white-space: pre-line;
+            overflow-x: auto;
+        }
+
+        .info {
+            background-color: #d1ecf1;
+            border: 1px solid #bee5eb;
+            color: #0c5460;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔗 Exchange Authentication Test</h1>
+
+        <div class="info">
+            <strong>Test Purpose:</strong> Verify that your Exchange credentials work with EWS (Exchange Web Services).
+            This will test both authentication and basic mailbox access.
+        </div>
+
+        <form method="post">
+            <div class="form-group">
+                <label for="Username">Login Username:</label>
+                <input type="text" asp-for="Username" required
+                       placeholder="1234initials (your Exchange login username)"
+                       value="@Model.Username">
+            </div>
+
+            <div class="form-group">
+                <label for="Email">Your Email Address (optional):</label>
+                <input type="email" asp-for="Email"
+                       placeholder="yourname@europeiskamotor (optional, for testing mailbox access)"
+                       value="@Model.Email">
+            </div>
+
+            <div class="form-group">
+                <label for="Password">Password:</label>
+                <input type="password" asp-for="Password" required>
+            </div>
+
+            <button type="submit" class="btn">🚀 Test Exchange Connection</button>
+        </form>
+
+        @if (!string.IsNullOrEmpty(Model.TestResult))
+        {
+            <div class="result @(Model.TestSuccess ? "success" : "error")">
+                <h3>Test Results:</h3>
+                <div>@Model.TestResult</div>
+
+                @if (!string.IsNullOrEmpty(Model.ErrorDetails))
+                {
+                    <details>
+                        <summary style="cursor: pointer; margin-top: 10px;">
+                            <strong>📋 View Technical Details</strong>
+                        </summary>
+                        <div class="details">@Model.ErrorDetails</div>
+                    </details>
+                }
+            </div>
+        }
+    </div>
+</body>
+</html>

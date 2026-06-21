@@ -1,0 +1,223 @@
+﻿@page
+@model ExchangeTest.Pages.SessionCalendarModel
+@{
+    ViewData["Title"] = "Create Meeting";
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>@ViewData["Title"]</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 30px;
+            background-color: #f8f9fa;
+        }
+
+        .header {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .nav-link {
+            color: #3498db;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+            .nav-link:hover {
+                text-decoration: underline;
+            }
+
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 15px;
+        }
+
+            .form-row .form-group {
+                flex: 1;
+            }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #34495e;
+        }
+
+        input[type="text"], input[type="email"], input[type="date"],
+        input[type="time"], input[type="number"], textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e1e5e9;
+            border-radius: 6px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+            box-sizing: border-box;
+        }
+
+        textarea {
+            height: 80px;
+            resize: vertical;
+        }
+
+            input:focus, textarea:focus {
+                outline: none;
+                border-color: #3498db;
+            }
+
+        .btn {
+            background-color: #27ae60;
+            color: white;
+            padding: 14px 28px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            width: 100%;
+            transition: background-color 0.3s;
+        }
+
+            .btn:hover {
+                background-color: #229954;
+            }
+
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            border-radius: 6px;
+            border-left: 5px solid;
+        }
+
+        .success {
+            background-color: #d4edda;
+            border-left-color: #28a745;
+            color: #155724;
+        }
+
+        .error {
+            background-color: #f8d7da;
+            border-left-color: #dc3545;
+            color: #721c24;
+        }
+
+        .details {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 4px;
+            margin-top: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            white-space: pre-line;
+        }
+
+        .user-info {
+            background-color: #d1ecf1;
+            border: 1px solid #bee5eb;
+            color: #0c5460;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <a href="/Dashboard" class="nav-link">← Back to Dashboard</a>
+        <span>Logged in as: <strong>@Model.CurrentUsername</strong></span>
+    </div>
+
+    <div class="container">
+        <h1>📅 Create New Meeting</h1>
+
+        <div class="user-info">
+            <strong>Session Active:</strong> You're authenticated and ready to create meetings!
+        </div>
+
+        <form method="post">
+            <div class="form-group">
+                <label for="Subject">Meeting Subject:</label>
+                <input type="text" asp-for="Subject" required value="@Model.Subject">
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="StartDate">Date:</label>
+                    <input type="date" asp-for="StartDate" required value="@Model.StartDate.ToString("yyyy-MM-dd")">
+                </div>
+
+                <div class="form-group">
+                    <label for="StartTime">Start Time:</label>
+                    <input type="time" asp-for="StartTime" required value="@Model.StartTime.ToString(@"hh\:mm")">
+                </div>
+
+                <div class="form-group">
+                    <label for="DurationMinutes">Duration (minutes):</label>
+                    <input type="number" asp-for="DurationMinutes" min="15" max="480" value="@Model.DurationMinutes">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="Location">Location:</label>
+                <input type="text" asp-for="Location" value="@Model.Location">
+            </div>
+
+            <div class="form-group">
+                <label for="AttendeeEmail">Attendee Email (optional):</label>
+                <input type="email" asp-for="AttendeeEmail" placeholder="someone@example.com">
+            </div>
+
+            <div class="form-group">
+                <label for="Body">Meeting Description:</label>
+                <textarea asp-for="Body">@Model.Body</textarea>
+            </div>
+
+            <button type="submit" class="btn">📅 Create Meeting</button>
+        </form>
+
+        @if (!string.IsNullOrEmpty(Model.TestResult))
+        {
+            <div class="result @(Model.TestSuccess ? "success" : "error")">
+                <h3>Result:</h3>
+                <div>@Model.TestResult</div>
+
+                @if (!string.IsNullOrEmpty(Model.ErrorDetails))
+                {
+                    <details>
+                        <summary style="cursor: pointer; margin-top: 10px;">
+                            <strong>📋 View Technical Details</strong>
+                        </summary>
+                        <div class="details">@Model.ErrorDetails</div>
+                    </details>
+                }
+            </div>
+        }
+    </div>
+</body>
+</html>

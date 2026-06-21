@@ -1,0 +1,233 @@
+﻿@page
+@model ExchangeTest.Pages.ScheduleMeetingModel
+@{
+    ViewData["Title"] = "Boka möte";
+
+}
+
+@* TODO, nya m;ten ses som anniorlunda n'r de uppdateras eftersm de i systemet har unspecified som location men inte i kalender' *@
+<style>
+
+    .schedule-container {
+        max-width: 800px;
+        margin: 0px auto;
+        padding: 30px;
+    }
+
+    .schedule-content {
+        background: white;
+        padding: 40px;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+
+        .schedule-content h1 {
+            color: #2c3e50;
+            margin-bottom: 30px;
+        }
+
+    .form-group {
+        margin-bottom: 20px;
+    }
+
+    .form-row {
+        display: flex;
+        gap: 15px;
+    }
+
+        .form-row .form-group {
+            flex: 1;
+        }
+
+    .schedule-content label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: 600;
+        color: #34495e;
+    }
+
+    .schedule-content input[type="text"],
+    .schedule-content input[type="email"],
+    .schedule-content input[type="date"],
+    .schedule-content input[type="time"],
+    .schedule-content input[type="number"],
+    .schedule-content textarea {
+        width: 100%;
+        padding: 12px;
+        border: 2px solid #e1e5e9;
+        border-radius: 6px;
+        font-size: 16px;
+        transition: border-color 0.3s;
+        box-sizing: border-box;
+    }
+
+    .schedule-content textarea {
+        height: 80px;
+        resize: vertical;
+    }
+
+        .schedule-content input:focus,
+        .schedule-content textarea:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+    .schedule-btn {
+        background-color: #27ae60;
+        color: white;
+        padding: 14px 28px;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 16px;
+        font-weight: 600;
+        width: 100%;
+        transition: background-color 0.3s;
+    }
+
+        .schedule-btn:hover {
+            background-color: #229954;
+        }
+
+    .schedule-result {
+        margin-top: 30px;
+        padding: 20px;
+        border-radius: 6px;
+        border-left: 5px solid;
+    }
+
+    .schedule-success {
+        background-color: #d4edda;
+        border-left-color: #28a745;
+        color: #155724;
+    }
+
+    .schedule-error {
+        background-color: #f8d7da;
+        border-left-color: #dc3545;
+        color: #721c24;
+    }
+
+    .schedule-details {
+        background-color: #f8f9fa;
+        padding: 15px;
+        border-radius: 4px;
+        margin-top: 15px;
+        font-family: 'Courier New', monospace;
+        font-size: 14px;
+        white-space: pre-line;
+    }
+
+    .schedule-user-info {
+        background-color: #d1ecf1;
+        border: 1px solid #bee5eb;
+        color: #0c5460;
+        padding: 15px;
+        border-radius: 6px;
+        margin-bottom: 20px;
+    }
+
+</style>
+
+<div class="header">
+    <h1>
+        Boka möte
+        @if (Model.SubordinateProfile != null)
+        {
+            <span>med @Model.SubordinateProfile.DisplayName</span>
+        }
+    </h1>
+    <p>Schemalägg ett nytt möte med din teammedlem</p>
+    <div class="header-actions">
+        <a href="/Subordinates" class="btn btn-secondary">Tillbaka till team</a>
+        @if (Model.SubordinateId > 0)
+        {
+            <a href="/ViewMeetings?SubordinateId=@Model.SubordinateId" class="btn btn-primary">Visa alla möten</a>
+        }
+    </div>
+</div>
+<div class="schedule-container">
+
+    <!-- Header Section -->
+
+    <div class="schedule-content">
+
+        <!-- Simple success message -->
+        @if (Model.TestSuccess && !string.IsNullOrEmpty(Model.TestResult))
+        {
+            <div class="alert alert-success" style="margin-bottom: 20px; padding: 15px; background-color: #d4edda; border: 1px solid #c3e6cb; border-radius: 6px; color: #155724;">
+                <strong>✅ Möte bokat framgångsrikt!</strong>
+                @if (Model.SubordinateProfile != null)
+                {
+                    <span>Kalenderinbjudan skickad till @Model.SubordinateProfile.DisplayName.</span>
+                }
+            </div>
+        }
+
+        <!-- Error message (keep detailed for errors) -->
+        @if (!Model.TestSuccess && !string.IsNullOrEmpty(Model.TestResult))
+        {
+            <div class="schedule-result schedule-error">
+                <h3>❌ Fel:</h3>
+                <div>@Model.TestResult</div>
+
+                @if (!string.IsNullOrEmpty(Model.ErrorDetails))
+                {
+                    <details>
+                        <summary style="cursor: pointer; margin-top: 10px;">
+                            <strong>📋 Visa tekniska detaljer</strong>
+                        </summary>
+                        <div class="schedule-details">@Model.ErrorDetails</div>
+                    </details>
+                }
+            </div>
+        }
+
+        <form method="post">
+            <!-- Hidden fields for IDs -->
+            <input type="hidden" asp-for="SubordinateId" />
+            <input type="hidden" asp-for="ManagerId" />
+            <input type="hidden" asp-for="SubordinateEmail" />
+
+
+            <div class="form-group">
+                <label for="Subject">Mötesämne:</label>
+                <input type="text" asp-for="Subject" required value="@Model.Subject">
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="StartDate">Datum:</label>
+                    <input type="date" asp-for="StartDate" required value="@Model.StartDate.ToString("yyyy-MM-dd")">
+                </div>
+
+                <div class="form-group">
+                    <label for="StartTime">Starttid:</label>
+                    <input type="time" asp-for="StartTime" required value="@Model.StartTime.ToString(@"hh\:mm")">
+                </div>
+
+                <div class="form-group">
+                    <label for="DurationMinutes">Möteslängd (minuter):</label>
+                    <input type="number" asp-for="DurationMinutes" min="15" max="480" value="@Model.DurationMinutes">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="Location">Plats:</label>
+                <input type="text" asp-for="Location" value="@Model.Location">
+            </div>
+
+            <div class="form-group">
+                <label for="AttendeeEmail">Extra deltagares e-post (valfritt):</label>
+                <input type="email" asp-for="AttendeeEmail" placeholder="någon@exempel.se" value="@Model.AttendeeEmail">
+            </div>
+
+            <div class="form-group">
+                <label for="Body">Mötesbeskrivning:</label>
+                <textarea asp-for="Body">@Model.Body</textarea>
+            </div>
+
+            <button type="submit" class="schedule-btn">Skapa möte</button>
+        </form>
+    </div>
+</div>

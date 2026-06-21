@@ -1,0 +1,502 @@
+﻿@page
+@model ExchangeTest.Pages.MyMeetingsModel
+@{
+    ViewData["Title"] = "Mina Möten";
+    Layout = "_Layout";
+}
+
+<div class="container-fluid mt-4">
+    <div class="header">
+        <h1>Mina Möten</h1>
+        <p>Översikt över alla dina möten som chef och medarbetare</p>
+        <div class="header-actions">
+            <a href="/Dashboard" class="btn btn-secondary">Tillbaka till Dashboard</a>
+            <form method="post" asp-page-handler="Sync" style="display: inline;">
+                <button type="submit" class="btn btn-primary">Omsynkronisera med Outlook</button>
+            </form>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.SyncResult))
+    {
+        <div class="alert @(Model.SyncSuccess ? "alert-success" : "alert-danger") mb-4">
+            @Model.SyncResult
+        </div>
+    }
+
+    <div class="row">
+        <!-- Past Meetings as Subordinate (Left Column) -->
+        <div class="col-lg-4 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-user me-2"></i>
+                        Möten med min chef (@Model.PastMeetingsAsSubordinate.Count)
+                    </h5>
+                </div>
+                <div class="card-body p-0" style="max-height: 600px; overflow-y: auto;">
+                    @if (Model.PastMeetingsAsSubordinate.Any())
+                    {
+                        @foreach (var meeting in Model.PastMeetingsAsSubordinate)
+                        {
+                            <div class="border-bottom p-3 meeting-card subordinate-meeting">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="flex-grow-1">
+                                        <h6 class="fw-bold text-dark mb-1">@meeting.Subject</h6>
+                                        <div class="text-muted small mb-2">
+                                            <i class="fas fa-calendar me-1"></i>
+                                            @meeting.MeetingDate.ToString("dd MMM yyyy")
+                                        </div>
+                                        <div class="text-muted small mb-2">
+                                            <i class="fas fa-clock me-1"></i>
+                                            @meeting.MeetingDate.ToString("HH:mm") - @meeting.MeetingDate.AddMinutes(meeting.DurationMinutes).ToString("HH:mm")
+                                        </div>
+                                        <div class="text-muted small">
+                                            <i class="fas fa-stopwatch me-1"></i>
+                                            @Model.GetTimeAgo(meeting.MeetingDate)
+                                        </div>
+
+                                    </div>
+                                    <div class="ms-3">
+                                        <a href="#" class="btn btn-outline-info btn-sm"
+                                           onclick="showMeetingDetails('completed_sub_@meeting.Id')">
+                                            <i class="fas fa-eye me-1"></i>Detaljer
+                                        </a>
+                                        <a href="#" class="btn btn-outline-danger btn-sm"
+                                           onclick="exportMeetingToPDF('completed_sub_@meeting.Id'); return false;">
+                                            <i class="fas fa-file-pdf me-1"></i>PDF
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="p-4 text-center text-muted">
+                            <i class="fas fa-user-tie fa-3x mb-3"></i>
+                            <p>Inga tidigare möten med din chef</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Past Meetings as Manager (Middle Column) -->
+        <div class="col-lg-4 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-secondary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-users me-2"></i>
+                        Möten med mitt team (@Model.PastMeetingsAsManager.Count)
+                    </h5>
+                </div>
+                <div class="card-body p-0" style="max-height: 600px; overflow-y: auto;">
+                    @if (Model.PastMeetingsAsManager.Any())
+                    {
+                        @foreach (var meeting in Model.PastMeetingsAsManager)
+                        {
+                            <div class="border-bottom p-3 meeting-card manager-meeting">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="flex-grow-1">
+                                        <h6 class="fw-bold text-dark mb-1">@meeting.Subject</h6>
+                                        <div class="text-muted small mb-2">
+                                            <i class="fas fa-calendar me-1"></i>
+                                            @meeting.MeetingDate.ToString("dd MMM yyyy")
+                                        </div>
+                                        <div class="text-muted small mb-2">
+                                            <i class="fas fa-clock me-1"></i>
+                                            @meeting.MeetingDate.ToString("HH:mm") - @meeting.MeetingDate.AddMinutes(meeting.DurationMinutes).ToString("HH:mm")
+                                        </div>
+                                        <div class="text-muted small">
+                                            <i class="fas fa-stopwatch me-1"></i>
+                                            @Model.GetTimeAgo(meeting.MeetingDate)
+                                        </div>
+
+                                    </div>
+                                    <div class="ms-3">
+                                        <a href="#" class="btn btn-outline-secondary btn-sm"
+                                           onclick="showMeetingDetails('completed_mgr_@meeting.Id')">
+                                            <i class="fas fa-eye me-1"></i>Detaljer
+                                        </a>
+                                        <a href="#" class="btn btn-outline-danger btn-sm"
+                                           onclick="exportMeetingToPDF('completed_mgr_@meeting.Id'); return false;">
+                                            <i class="fas fa-file-pdf me-1"></i>PDF
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="p-4 text-center text-muted">
+                            <i class="fas fa-users fa-3x mb-3"></i>
+                            <p>Inga tidigare möten med ditt team</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Future Meetings (Right Column) -->
+        <div class="col-lg-4 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-calendar-plus me-2"></i>
+                        Kommande möten (@Model.FutureMeetings.Count)
+                    </h5>
+                </div>
+                <div class="card-body p-0" style="max-height: 600px; overflow-y: auto;">
+                    @if (Model.FutureMeetings.Any())
+                    {
+                        @foreach (var futureItem in Model.FutureMeetings)
+                        {
+                            var item = (dynamic)futureItem;
+                            var meeting = (ExchangeTest.Models.Meeting)item.Meeting;
+                            var role = (string)item.Role;
+                            var otherPersonName = (string)item.OtherPersonName;
+                            var cssClass = role == "Subordinate" ? "subordinate-future-meeting" : "manager-future-meeting";
+
+                            <div class="border-bottom p-3 meeting-card @cssClass">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="flex-grow-1">
+                                        <div class="d-flex justify-content-between align-items-center mb-1">
+                                            <h6 class="fw-bold text-dark mb-0">@meeting.Subject</h6>
+                                            @if (role == "Subordinate")
+                                            {
+                                                <span class="badge bg-info ms-2">Medarbetare</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-success ms-2">Chef</span>
+                                            }
+                                        </div>
+                                        <div class="text-muted small mb-2">
+                                            <i class="fas fa-calendar me-1"></i>
+                                            @meeting.Start.ToString("dd MMM yyyy")
+                                        </div>
+                                        <div class="text-muted small mb-2">
+                                            <i class="fas fa-clock me-1"></i>
+                                            @meeting.Start.ToString("HH:mm") - @meeting.Start.AddMinutes(meeting.DurationMinutes).ToString("HH:mm")
+                                        </div>
+                                        <div class="text-success small fw-bold mb-2">
+                                            <i class="fas fa-hourglass-half me-1"></i>
+                                            @Model.GetTimeUntil(meeting.Start)
+                                        </div>
+                                        <div class="text-muted small mb-2">
+                                            <i class="fas fa-user me-1"></i>
+                                            @if (role == "Subordinate")
+                                            {
+                                                <span>Chef: @otherPersonName</span>
+                                            }
+                                            else
+                                            {
+                                                <span>Medarbetare: @otherPersonName</span>
+                                            }
+                                        </div>
+                                        <div class="mt-2">
+                                            @{
+                                                var futureItemDynamic = (dynamic)futureItem;
+                                                var attendeeStatus = (string)futureItemDynamic.AttendeeStatus;
+
+                                                switch (attendeeStatus)
+                                                {
+                                                    case "Accepted":
+                                                        <span class="badge bg-success">
+                                                            <i class="fas fa-check me-1"></i>Accepterat
+                                                        </span>
+                                                        break;
+                                                    case "Tentative":
+                                                        <span class="badge bg-warning">
+                                                            <i class="fas fa-question me-1"></i>Preliminärt
+                                                        </span>
+                                                        break;
+                                                    case "Declined":
+                                                        <span class="badge bg-danger">
+                                                            <i class="fas fa-times me-1"></i>Avböjt
+                                                        </span>
+                                                        break;
+                                                    case "NoResponse":
+                                                        <span class="badge bg-secondary">
+                                                            <i class="fas fa-clock me-1"></i>Väntar svar
+                                                        </span>
+                                                        break;
+                                                    case "Organizer":
+                                                        <span class="badge bg-primary">
+                                                            <i class="fas fa-user-tie me-1"></i>Organisatör
+                                                        </span>
+                                                        break;
+                                                    default:
+                                                        <span class="badge bg-light text-dark">
+                                                            <i class="fas fa-question-circle me-1"></i>Okänd status
+                                                        </span>
+                                                        break;
+                                                }
+                                            }
+                                        </div>
+
+                                    </div>
+                                    @if (Model.IsUpcoming(meeting.Start))
+                                    {
+                                        <div class="ms-3">
+                                            <span class="badge bg-warning">
+                                                <i class="fas fa-clock me-1"></i>Snart
+                                            </span>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="p-4 text-center text-muted">
+                            <i class="fas fa-calendar-plus fa-3x mb-3"></i>
+                            <p>Inga planerade möten</p>
+                            <a href="/Subordinates" class="btn btn-primary btn-sm mt-2">Skapa ett möte</a>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Meeting Details Modal -->
+<div class="modal fade" id="meetingDetailsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Mötesdetaljer</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="meetingDetailsContent">
+                <div class="text-center">
+                    <div class="spinner-border" role="status">
+                        <span class="visually-hidden">Laddar...</span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Stäng</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+
+    .container {
+        max-width: 1800px;
+    }
+    .meeting-card {
+        transition: background-color 0.2s ease;
+    }
+
+        .meeting-card:hover {
+            background-color: #f8f9fa;
+        }
+
+    /* Different background colors for meeting types */
+    .subordinate-meeting {
+        border-left: 4px solid #17a2b8; /* Info blue for subordinate meetings */
+    }
+
+    .manager-meeting {
+        border-left: 4px solid #6c757d; /* Gray for manager meetings */
+    }
+
+    .subordinate-future-meeting {
+        border-left: 4px solid #17a2b8; /* Info blue for subordinate future meetings */
+        background-color: #e7f3ff; /* Light blue background */
+    }
+
+    .manager-future-meeting {
+        border-left: 4px solid #28a745; /* Green for manager future meetings */
+        background-color: #f0f9f0; /* Light green background */
+    }
+
+    .card-header i {
+        font-size: 1.1rem;
+    }
+
+    .text-success.fw-bold {
+        color: #198754 !important;
+    }
+
+    .badge {
+        font-size: 0.7rem;
+    }
+
+    /* Responsive adjustments */
+    @@media (max-width: 992px) {
+        .col-lg-4 {
+            margin-bottom: 1.5rem;
+        }
+    }
+
+    @@media (max-width: 768px) {
+        .header-actions {
+            flex-direction: column;
+            gap: 10px;
+        }
+
+            .header-actions .btn {
+                width: 100%;
+            }
+    }
+</style>
+
+
+
+
+<script>
+    // Get meeting details from server-rendered data
+    const meetingDetails = @Html.Raw(ViewData["MeetingDetailsJson"]);
+    const meetingLookup = {};
+
+
+
+    // Create lookup for fast access
+    meetingDetails.forEach(meeting => {
+        meetingLookup[meeting.id] = meeting;
+    });
+
+
+
+
+    function exportMeetingToPDF(meetingId) {
+        const meeting = meetingLookup[meetingId];
+
+        if (!meeting) {
+            alert('Mötesdetaljer hittades inte.');
+            return;
+        }
+
+        // Create content in the current window, then print it
+        const originalContent = document.body.innerHTML;
+
+        const printContent = [
+            '<div style="font-family: Arial; margin: 40px; line-height: 1.6;">',
+            '<h1 style="color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 10px;">Mötesdetaljer</h1>',
+            '<div style="margin: 15px 0;"><strong>Ämne:</strong><br>' + meeting.subject + '</div>',
+            '<div style="margin: 15px 0;"><strong>Datum:</strong><br>' + new Date(meeting.meetingDate).toLocaleDateString('sv-SE') + '</div>',
+            '<div style="margin: 15px 0;"><strong>Roll:</strong><br>' + (meeting.role === 'Subordinate' ? 'Medarbetare' : 'Chef') + '</div>',
+            '<div style="margin: 15px 0;"><strong>Motpart:</strong><br>' + meeting.otherPerson + '</div>',
+            '<div style="margin: 15px 0;"><strong>Anteckningar:</strong><br><div style="background: #f8f9fa; padding: 15px; border-radius: 5px;">' + (meeting.notes || 'Inga anteckningar') + '</div></div>',
+            '</div>'
+        ].join('');
+
+        // Replace page content temporarily
+        document.body.innerHTML = printContent;
+
+        // Print
+        window.print();
+
+        // Restore original content
+        document.body.innerHTML = originalContent;
+
+        return false;
+    }
+
+
+
+
+
+
+    function showMeetingDetails(meetingId) {
+        const modal = new bootstrap.Modal(document.getElementById('meetingDetailsModal'));
+        const content = document.getElementById('meetingDetailsContent');
+
+        // Get meeting from pre-loaded data
+        const meeting = meetingLookup[meetingId];
+
+        if (!meeting) {
+            content.innerHTML = `
+                <div class="alert alert-danger">
+                    Mötesdetaljer hittades inte.
+                </div>
+            `;
+            modal.show();
+            return;
+        }
+
+        // Determine role text in Swedish
+        const roleText = meeting.role === 'Subordinate' ? 'Medarbetare' : 'Chef';
+        const roleColor = meeting.role === 'Subordinate' ? 'info' : 'success';
+
+        // Determine Exchange attendee status badge
+        let statusBadge = '';
+        switch (meeting.attendeeStatus) {
+            case 'Accepted':
+                statusBadge = '<span class="badge bg-success ms-2"><i class="fas fa-check me-1"></i>Accepterat</span>';
+                break;
+            case 'Tentative':
+                statusBadge = '<span class="badge bg-warning ms-2"><i class="fas fa-question me-1"></i>Preliminärt</span>';
+                break;
+            case 'Declined':
+                statusBadge = '<span class="badge bg-danger ms-2"><i class="fas fa-times me-1"></i>Avböjt</span>';
+                break;
+            case 'NoResponse':
+                statusBadge = '<span class="badge bg-secondary ms-2"><i class="fas fa-clock me-1"></i>Väntar svar</span>';
+                break;
+            case 'Organizer':
+                statusBadge = '<span class="badge bg-primary ms-2"><i class="fas fa-user-tie me-1"></i>Organisatör</span>';
+                break;
+            case 'Completed':
+                statusBadge = '<span class="badge bg-success ms-2"><i class="fas fa-check me-1"></i>Genomfört</span>';
+                break;
+            default:
+                statusBadge = '<span class="badge bg-light text-dark ms-2"><i class="fas fa-question-circle me-1"></i>Okänd status</span>';
+                break;
+        }
+
+        // Show meeting details
+        content.innerHTML = `
+            <div class="meeting-details">
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="text-primary mb-0">Ämne</h6>
+                        <div>
+                            <span class="badge bg-${roleColor}">${roleText}</span>
+                            ${statusBadge}
+                        </div>
+                    </div>
+                    <p class="fw-bold">${meeting.subject}</p>
+                </div>
+
+                <div class="mb-3">
+                    <h6 class="text-primary">Mötesdatum</h6>
+                    <p>${new Date(meeting.meetingDate).toLocaleDateString('sv-SE')} kl ${new Date(meeting.meetingDate).toLocaleTimeString('sv-SE', {hour: '2-digit', minute: '2-digit'})}</p>
+                </div>
+
+                <div class="mb-3">
+                    <h6 class="text-primary">Motpart</h6>
+                    <p>${meeting.otherPerson}</p>
+                </div>
+
+                <div class="mb-3">
+                    <h6 class="text-primary">Status</h6>
+                    <div>${statusBadge.replace('ms-2', '')}</div>
+                </div>
+
+                <div class="mb-3">
+                    <h6 class="text-primary">Anteckningar/Beskrivning</h6>
+                    <div class="border rounded p-3 bg-light" style="white-space: pre-wrap; max-height: 300px; overflow-y: auto;">
+                        ${meeting.notes}
+                    </div>
+                </div>
+            </div>
+        `;
+
+        modal.show();
+    }
+
+    // Initialize tooltips if needed
+    document.addEventListener('DOMContentLoaded', function() {
+        // Any additional initialization can go here
+        console.log('Meetings page loaded with', meetingDetails.length, 'meetings');
+    });
+</script>

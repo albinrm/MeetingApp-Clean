@@ -1,0 +1,401 @@
+﻿@page
+@model ExchangeTest.Pages.MeetingsModel
+@{
+    ViewData["Title"] = "My Meetings";
+    Layout = "_Layout";
+}
+
+<style>
+    .sync-controls {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+    }
+
+    .badge {
+        background-color: #e74c3c;
+        color: white;
+        padding: 4px 8px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .meeting-card {
+        border: 1px solid #e1e5e9;
+        border-radius: 8px;
+        padding: 20px;
+        margin-bottom: 15px;
+        position: relative;
+    }
+
+        .meeting-card.out-of-sync {
+            border-left: 5px solid #f39c12;
+            background-color: #fef9e7;
+        }
+
+        .meeting-card.deleted {
+            border-left: 5px solid #e74c3c;
+            background-color: #fdedec;
+        }
+
+    .meeting-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 15px;
+    }
+
+    .meeting-title {
+        font-size: 18px;
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 5px;
+    }
+
+    .meeting-time {
+        color: #7f8c8d;
+        font-size: 14px;
+    }
+
+    .meeting-details {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 15px;
+        margin-bottom: 15px;
+    }
+
+    .detail-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 14px;
+    }
+
+    .changes-panel {
+        background-color: #fff3cd;
+        border: 1px solid #ffeaa7;
+        border-radius: 6px;
+        padding: 15px;
+        margin-top: 15px;
+    }
+
+    .changes-title {
+        font-weight: 600;
+        color: #856404;
+        margin-bottom: 10px;
+    }
+
+    .change-item {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 5px;
+        font-size: 14px;
+    }
+
+    .old-value {
+        color: #dc3545;
+        text-decoration: line-through;
+    }
+
+    .new-value {
+        color: #28a745;
+        font-weight: 600;
+    }
+
+    .sync-result {
+        padding: 15px;
+        border-radius: 6px;
+        margin-bottom: 20px;
+    }
+
+    .sync-success {
+        background-color: #d4edda;
+        border: 1px solid #c3e6cb;
+        color: #155724;
+    }
+
+    .sync-error {
+        background-color: #f8d7da;
+        border: 1px solid #f5c6cb;
+        color: #721c24;
+    }
+
+    .empty-state {
+        text-align: center;
+        color: #7f8c8d;
+        padding: 40px;
+    }
+
+    .meeting-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .header {
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        margin-bottom: 30px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .nav-link {
+        color: #3498db;
+        text-decoration: none;
+        font-weight: 600;
+    }
+</style>
+
+<div class="header">
+    <a href="/Dashboard" class="nav-link">← Back to Dashboard</a>
+    <div class="sync-controls">
+        <form method="post" asp-page-handler="Sync" style="margin: 0;">
+            <button type="submit" class="btn btn-primary">🔄 Sync with Outlook</button>
+        </form>
+        <a href="/SessionCalendar" class="btn btn-success">➕ New Meeting</a>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(Model.SyncResult))
+{
+    <div class="sync-result @(Model.SyncSuccess ? "sync-success" : "sync-error")">
+        @Model.SyncResult
+    </div>
+}
+
+@if (Model.OutOfSyncMeetings.Any())
+{
+    <div class="section">
+        <h2>
+            ⚠️ Meetings Changed in Outlook
+            <span class="badge">@Model.OutOfSyncMeetings.Count</span>
+        </h2>
+
+        @foreach (var meeting in Model.OutOfSyncMeetings)
+        {
+            <div class="meeting-card @(meeting.ExchangeLocation == "DELETED" ? "deleted" : "out-of-sync")">
+                <div class="meeting-header">
+                    <div>
+                        <div class="meeting-title">@meeting.Subject</div>
+                        <div class="meeting-time">
+                            Originally: @meeting.Start.ToString("MMM dd, yyyy HH:mm") - @meeting.End.ToString("HH:mm")
+                        </div>
+                    </div>
+                    <div class="meeting-actions">
+                        @if (meeting.ExchangeLocation != "DELETED")
+                        {
+                            <form method="post" asp-page-handler="AcceptChanges" style="margin: 0;">
+                                <input type="hidden" name="meetingId" value="@meeting.Id" />
+                                <button type="submit" class="btn btn-warning">✅ Accept Changes</button>
+                            </form>
+                        }
+                        <form method="post" asp-page-handler="DeleteMeeting" style="margin: 0;">
+                            <input type="hidden" name="meetingId" value="@meeting.Id" />
+                            <button type="submit" class="btn btn-danger" onclick="return confirm('Delete this meeting from tracking?')">🗑️ Remove</button>
+                        </form>
+                    </div>
+                </div>
+
+                @if (meeting.ExchangeLocation == "DELETED")
+                {
+                    <div class="changes-panel">
+                        <div class="changes-title">❌ This meeting was deleted in Outlook</div>
+                    </div>
+                }
+                else if (meeting.HasChangedInOutlook)
+                {
+                    <div class="changes-panel">
+                        <div class="changes-title">Changes detected in Outlook:</div>
+
+                        @if (meeting.ExchangeStart != meeting.Start)
+                        {
+                            <div class="change-item">
+                                <span>Start Time:</span>
+                                <span>
+                                    <span class="old-value">@meeting.Start.ToString("MMM dd HH:mm")</span>
+                                    →
+                                    <span class="new-value">@meeting.ExchangeStart?.ToString("MMM dd HH:mm")</span>
+                                </span>
+                            </div>
+                        }
+
+                        @if (meeting.ExchangeEnd != meeting.End)
+                        {
+                            <div class="change-item">
+                                <span>End Time:</span>
+                                <span>
+                                    <span class="old-value">@meeting.End.ToString("MMM dd HH:mm")</span>
+                                    →
+                                    <span class="new-value">@meeting.ExchangeEnd?.ToString("MMM dd HH:mm")</span>
+                                </span>
+                            </div>
+                        }
+
+                        @if (meeting.ExchangeLocation != meeting.Location)
+                        {
+                            <div class="change-item">
+                                <span>Location:</span>
+                                <span>
+                                    <span class="old-value">@meeting.Location</span>
+                                    →
+                                    <span class="new-value">@meeting.ExchangeLocation</span>
+                                </span>
+                            </div>
+                        }
+
+                        @if (meeting.ExchangeSubject != meeting.Subject)
+                        {
+                            <div class="change-item">
+                                <span>Subject:</span>
+                                <span>
+                                    <span class="old-value">@meeting.Subject</span>
+                                    →
+                                    <span class="new-value">@meeting.ExchangeSubject</span>
+                                </span>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </div>
+}
+
+<div class="section">
+    <h2>📅 Upcoming Meetings (@Model.UpcomingMeetings.Count)</h2>
+
+    @if (!Model.UpcomingMeetings.Any())
+    {
+        <div class="empty-state">
+            <p>No upcoming meetings in the next 7 days</p>
+            <a href="/SessionCalendar" class="btn btn-success">Create Your First Meeting</a>
+        </div>
+    }
+    else
+    {
+        @foreach (var meeting in Model.UpcomingMeetings)
+        {
+            <div class="meeting-card">
+                <div class="meeting-header">
+                    <div>
+                        <div class="meeting-title">@meeting.Subject</div>
+                        <div class="meeting-time">
+                            @meeting.Start.ToString("MMM dd, yyyy HH:mm") - @meeting.End.ToString("HH:mm")
+                            (@meeting.DurationMinutes min)
+                        </div>
+                    </div>
+                    <div class="meeting-actions">
+                        <form method="post" asp-page-handler="DeleteMeeting" style="margin: 0;">
+                            <input type="hidden" name="meetingId" value="@meeting.Id" />
+                            <button type="submit" class="btn btn-danger" onclick="return confirm('Remove this meeting from tracking?')">🗑️</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="meeting-details">
+                    @if (!string.IsNullOrEmpty(meeting.Location))
+                    {
+                        <div class="detail-item">
+                            <span>📍</span>
+                            <span>@meeting.Location</span>
+                        </div>
+                    }
+
+                    @if (meeting.Attendees.Any())
+                    {
+                        <div class="detail-item">
+                            <span>👥</span>
+                            <span>@string.Join(", ", meeting.Attendees)</span>
+                        </div>
+                    }
+
+                    <div class="detail-item">
+                        <span>👤</span>
+                        <span>Created by @meeting.CreatedBy</span>
+                    </div>
+
+                    <div class="detail-item">
+                        <span>🔄</span>
+                        <span>Last synced: @meeting.LastSyncedAt.ToString("MMM dd HH:mm")</span>
+                    </div>
+                </div>
+
+                @if (!string.IsNullOrEmpty(meeting.Body))
+                {
+                    <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid #e1e5e9;">
+                        <strong>Description:</strong><br>
+                        @meeting.Body
+                    </div>
+                }
+            </div>
+        }
+    }
+</div>
+
+<div class="section">
+    <h2>📋 All Meetings (@Model.AllMeetings.Count)</h2>
+
+    @if (!Model.AllMeetings.Any())
+    {
+        <div class="empty-state">
+            <p>No meetings tracked yet</p>
+            <a href="/SessionCalendar" class="btn btn-success">Create Your First Meeting</a>
+        </div>
+    }
+    else
+    {
+        @foreach (var meeting in Model.AllMeetings.Take(10))
+        {
+            <div class="meeting-card">
+                <div class="meeting-header">
+                    <div>
+                        <div class="meeting-title">@meeting.Subject</div>
+                        <div class="meeting-time">
+                            @meeting.Start.ToString("MMM dd, yyyy HH:mm") - @meeting.End.ToString("HH:mm")
+                            @if (meeting.Start < DateTime.Now)
+                            {
+                                <span style="color: #7f8c8d;">(Past)</span>
+                            }
+                        </div>
+                    </div>
+                    <div class="meeting-actions">
+                        <form method="post" asp-page-handler="DeleteMeeting" style="margin: 0;">
+                            <input type="hidden" name="meetingId" value="@meeting.Id" />
+                            <button type="submit" class="btn btn-danger" onclick="return confirm('Remove this meeting from tracking?')">🗑️</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="meeting-details">
+                    @if (!string.IsNullOrEmpty(meeting.Location))
+                    {
+                        <div class="detail-item">
+                            <span>📍</span>
+                            <span>@meeting.Location</span>
+                        </div>
+                    }
+
+                    @if (meeting.Attendees.Any())
+                    {
+                        <div class="detail-item">
+                            <span>👥</span>
+                            <span>@string.Join(", ", meeting.Attendees)</span>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+
+        @if (Model.AllMeetings.Count > 10)
+        {
+            <div class="empty-state">
+                <p>Showing 10 of @Model.AllMeetings.Count meetings</p>
+            </div>
+        }
+    }
+</div>

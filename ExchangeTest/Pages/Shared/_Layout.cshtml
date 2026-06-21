@@ -1,0 +1,99 @@
+﻿@using ExchangeTest.Services
+@using ExchangeTest.Extensions
+@{
+    var currentUsername = EnterpriseSecureExchangeHelper.GetCurrentUsername(ViewContext.HttpContext.Session);
+    var isExchangeAuth = EnterpriseSecureExchangeHelper.IsAuthenticated(ViewContext.HttpContext.Session);
+    var displayName = ViewContext.HttpContext.Session.GetCurrentUserDisplayName() ?? currentUsername ?? "Unknown";  
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - ExchangeTest</title>
+    <script type="importmap"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/shared.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/ExchangeTest.styles.css" asp-append-version="true" />
+    <style>
+        .navbar-auth-status {
+            font-size: 0.9rem;
+            color: #6c757d;
+        }
+
+            .navbar-auth-status strong {
+                color: #495057;
+            }
+    </style>
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
+            <div class="container">
+                <a class="navbar-brand" asp-area="" asp-page="/Index">ExchangeTest</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
+                        aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+                    <ul class="navbar-nav flex-grow-1">
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-area="" asp-page="/Subordinates">Team</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-area="" asp-page="/AddSubordinate">Teamhantering</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-area="" asp-page="/OrganizationTree">Organisation</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-area="" asp-page="/MyMeetings">Möten</a>
+                        </li>
+                    </ul>
+
+                    <!-- Auth Status at far right -->
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="navbar-auth-status">
+                            @if (!string.IsNullOrEmpty(currentUsername))
+                            {
+                                <span><strong>@displayName</strong></span>
+                                <span class="text-muted"> | </span>
+                                <span>Exchange: @(isExchangeAuth ? "✅ Aktiv" : "❌ Ej uppkopplad")</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">Not authenticated</span>
+                            }
+                        </span>
+
+                        @if (!string.IsNullOrEmpty(currentUsername))
+                        {
+                            <form method="post" asp-page="/Dashboard" asp-page-handler="Logout" class="m-0">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">
+                                    Logga ut
+                                </button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+    <div class="container">
+        <main role="main" class="pb-3">
+            @RenderBody()
+        </main>
+    </div>
+    <footer class="border-top footer text-muted">
+        <div class="container">
+            &copy; 2025 - ExchangeTest - <a asp-area="" asp-page="/Privacy">Privacy</a>
+        </div>
+    </footer>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

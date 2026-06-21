@@ -1,0 +1,108 @@
+﻿@page
+@model DashboardModel
+@using ExchangeTest.Extensions
+@{
+    ViewData["Title"] = "Dashboard";
+    Layout = "_Layout";
+    var displayName = ViewContext.HttpContext.Session.GetCurrentUserDisplayName() ?? Model.CurrentUsername ?? "Unknown";
+}
+
+<style>
+
+
+    .features {
+        display: grid;
+        gap: 20px;
+        grid-template-columns: repeat(2, 1fr); /* 2 columns on large screens */
+    }
+
+    /* 1 column on small screens */
+    @@media (max-width: 768px) {
+        .features
+    {
+        grid-template-columns: 1fr;
+    }
+
+    }
+
+    .feature-card {
+        background: white;
+        padding: 30px;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        text-align: center;
+        transition: transform 0.2s;
+    }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+        }
+
+    .feature-icon {
+        font-size: 48px;
+        margin-bottom: 15px;
+    }
+
+    .feature-title {
+        font-size: 20px;
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 10px;
+    }
+
+    .feature-desc {
+        color: #7f8c8d;
+        margin-bottom: 20px;
+    }
+
+
+</style>
+
+<div class="container">
+    <div class="header">
+        <div class="welcome">
+            <h1>Välkommen, @displayName!</h1>
+            @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+            {
+                <p>❌ <strong>Anslutningsfel:</strong> @Model.ErrorMessage</p>
+            }
+            else
+            {
+                <p>✅ <strong>Exchange-anslutning lyckades</strong></p>
+            }
+        </div>
+    </div>
+
+
+    @* landing page  *@
+    <div class="features">
+        @* SUbordinate page top left *@
+        <div class="feature-card">
+            <div class="feature-icon">📊</div>
+            <div class="feature-title">Mitt Team</div>
+            <div class="feature-desc">Visa teammedlemmar och deras möten</div>
+            <a href="/Subordinates" class="btn btn-primary btn-large">Till Mitt Team</a>
+        </div>
+        @* org page top right *@
+        <div class="feature-card">
+            <div class="feature-icon">🌳</div>
+            <div class="feature-title">Organisationsschema</div>
+            <div class="feature-desc">Visa din organisations mötesstatus</div>
+            <a href="/ORganizationTree" class="btn btn-primary btn-large">Till Organisationsschema</a>
+        </div>
+
+        <div class="feature-card">
+            <div class="feature-icon">👥</div>
+            <div class="feature-title">Teamhantering</div>
+            <div class="feature-desc">Lägg till eller ta bort teammedlemmar</div>
+            <a href="/AddSubordinate" class="btn btn-primary btn-large">Till Teamhantering</a>
+        </div>
+
+        <div class="feature-card">
+            <div class="feature-icon">📋</div>
+            <div class="feature-title">Mina Möten</div>
+            <div class="feature-desc">Visa planerade möten och din möteshistorik</div>
+            <a href="/MyMeetings" class="btn btn-primary btn-large">Till Mina Möten</a>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,431 @@
+﻿@page
+@model ExchangeTest.Pages.SubordinatesModel
+@{
+    ViewData["Title"] = "My Team";
+    Layout = "_Layout";
+    System.Threading.Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("sv-SE");
+}
+
+<style>
+    .container {
+        max-width: 1200px;
+        margin: 0 auto 0px auto;
+        padding: 0 20px;
+    }
+
+    .team-list {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .team-member-card {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+        .team-member-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.1);
+        }
+
+    .member-header {
+        padding: 25px 30px;
+        border-bottom: 2px solid #e9ecef;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 20px;
+        position: relative;
+    }
+
+    .member-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        position: absolute;
+        right: 30px;
+        top: 25px;
+    }
+
+    /* Force override on smaller screens */
+    @@media (max-width: 1024px) {
+        .member-header {
+            flex-direction: column !important;
+            align-items: stretch !important;
+            position: static !important;
+        }
+
+        .member-actions {
+            position: static !important;
+            right: auto !important;
+            top: auto !important;
+            margin-top: 15px;
+            justify-content: flex-start;
+        }
+    }
+
+    .member-info {
+        flex: 1;
+    }
+
+    .member-name {
+        font-size: 22px;
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 8px;
+    }
+
+    .member-email {
+        color: #6c757d;
+        font-size: 16px;
+        margin-bottom: 15px;
+    }
+
+    .meeting-status {
+        display: flex;
+        gap: 30px;
+        margin-bottom: 15px;
+        flex-wrap: wrap;
+    }
+
+    .status-item {
+        font-size: 14px;
+        line-height: 1.4;
+    }
+
+    .status-label {
+        font-weight: 600;
+        color: #495057;
+        margin-right: 8px;
+    }
+
+    .status-overdue {
+        color: #dc3545;
+        font-weight: 600;
+    }
+
+    .status-ok {
+        color: #28a745;
+        font-weight: 600;
+    }
+
+    .status-none {
+        color: #dc3545;
+        font-weight: 600;
+    }
+
+    .status-muted {
+        color: #6c757d;
+        font-size: 12px;
+        margin-left: 4px;
+    }
+
+    .compliance-indicators {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .compliance-label {
+        font-size: 14px;
+        color: #6c757d;
+        font-weight: 500;
+    }
+
+    .compliance-icons {
+        display: flex;
+        gap: 4px;
+    }
+
+    .compliance-icon {
+        font-size: 16px;
+        width: 24px;
+        height: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 6px;
+        background-color: #f8f9fa;
+        border: 1px solid #e9ecef;
+        transition: transform 0.2s ease;
+    }
+
+        .compliance-icon:hover {
+            transform: scale(1.1);
+        }
+
+        .compliance-icon.success {
+            color: #28a745;
+            background-color: #d4edda;
+            border-color: #c3e6cb;
+        }
+
+        .compliance-icon.failed {
+            color: #dc3545;
+            background-color: #f8d7da;
+            border-color: #f5c6cb;
+        }
+
+    .member-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: flex-start;
+    }
+
+    .direct-reports {
+        padding: 25px 30px;
+        background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+        border-top: 2px solid #e9ecef;
+    }
+
+        .direct-reports h6 {
+            color: #495057;
+            margin-bottom: 20px;
+            font-size: 18px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+    .reports-table {
+        width: 100%;
+        border-collapse: collapse;
+        background: white;
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    }
+
+        .reports-table th {
+            background: linear-gradient(135deg, #4a90e2, #357abd);
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .reports-table td {
+            padding: 12px;
+            border-top: 1px solid #e9ecef;
+            font-size: 14px;
+            vertical-align: middle;
+        }
+
+        .reports-table tr:hover {
+            background-color: #f8f9fa;
+        }
+
+        .reports-table .compliance-icon {
+            font-size: 14px;
+            width: 20px;
+            height: 20px;
+        }
+
+    .no-team {
+        background: white;
+        padding: 60px 40px;
+        border-radius: 12px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        text-align: center;
+        color: #6c757d;
+    }
+
+    .no-team-icon {
+        font-size: 64px;
+        margin-bottom: 20px;
+        color: #dee2e6;
+    }
+
+    .no-team h3 {
+        color: #2c3e50;
+        font-size: 24px;
+        margin-bottom: 15px;
+    }
+
+    .no-team p {
+        font-size: 16px;
+        margin-bottom: 25px;
+        line-height: 1.5;
+    }
+</style>
+
+<div class="container">
+    <div class="header">
+        <h1>Mitt Team</h1>
+        <p>Teammedlemmar och deras möten</p>
+        <div class="header-actions">
+            <a href="/AddSubordinate" class="btn btn-primary">Hantera teammedlemmar</a>
+            <a href="/Dashboard" class="btn btn-secondary">Tillbaka till Dashboard</a>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger">
+            <strong>Error:</strong> @Model.ErrorMessage
+        </div>
+    }
+
+    @if (Model.Subordinates.Any())
+    {
+        <div class="team-list">
+            @foreach (var subordinate in Model.Subordinates)
+            {
+                <div class="team-member-card">
+                    <div class="member-header">
+                        <div class="member-info">
+                            <div class="member-name">@subordinate.SubordinateName</div>
+                            <div class="member-email">@subordinate.SubordinateEmail</div>
+
+                            <div class="meeting-status">
+                                <div class="status-item">
+                                    <span class="status-label">Senaste möte:</span>
+                                    @if (subordinate.LastMeetingDate.HasValue)
+                                    {
+                                        <span class="@(subordinate.IsMeetingOverdue() ? "status-overdue" : "status-ok")">
+                                            @subordinate.DaysSinceLastMeeting dagar sedan
+                                        </span>
+                                        <span class="status-muted">(@subordinate.LastMeetingDate.Value.ToString("dd MMM yyyy"))</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="status-none">Inga möten ännu</span>
+                                    }
+                                    <span class="status-muted">(Intervall: @subordinate.MeetingIntervalDays dagar)</span>
+                                </div>
+
+                                <div class="status-item">
+                                    <span class="status-label">Nästa möte:</span>
+                                    @if (subordinate.NextScheduledMeetingDate.HasValue)
+                                    {
+                                        <span class="status-ok">@subordinate.NextScheduledMeetingDate.Value.ToString("dd MMM yyyy HH:mm")</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="status-muted">Inget möte inbokat</span>
+                                    }
+                                </div>
+                            </div>
+
+                            <div class="compliance-indicators">
+                                <span class="compliance-label">Möteshistorik:</span>
+                                <div class="compliance-icons">
+                                    @for (int i = 0; i < subordinate.MeetingComplianceHistory.Count; i++)
+                                    {
+                                        <div class="compliance-icon @(subordinate.MeetingComplianceHistory[i] ? "success" : "failed")"
+                                             title="Period @(i + 1): @(subordinate.MeetingComplianceHistory[i] ? "Meeting held" : "No meeting")">
+                                            @(subordinate.MeetingComplianceHistory[i] ? "✓" : "✗")
+                                        </div>
+                                    }
+                                </div>
+                                <span class="compliance-label">(Senaste → Äldsta)</span>
+                            </div>
+                        </div>
+
+                        <div class="member-actions">
+                            <a href="/ScheduleMeeting?SubordinateId=@subordinate.SubordinateId" class="btn btn-primary btn-sm">Boka möte</a>
+                            <a href="/RecordMeeting?SubordinateId=@subordinate.SubordinateId" class="btn btn-success btn-sm">Starta möte</a>
+                            <a href="/ViewMeetings?subordinateId=@subordinate.SubordinateId" class="btn btn-secondary btn-sm">Visa historik</a>
+                        </div>
+                    </div>
+
+                    @if (subordinate.DirectReportsMeetingInfo.Any())
+                    {
+                        <div class="direct-reports">
+                            <h6>👥 Deras Team</h6>
+                            <table class="reports-table">
+                                <thead>
+                                    <tr>
+                                        <th>Namn</th>
+                                        <th>Senaste möte</th>
+                                        <th>Intervall</th>
+                                        <th>Nästa möte</th>
+                                        <th>Historik</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var meetingInfo in subordinate.DirectReportsMeetingInfo)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <strong>@meetingInfo.SubordinateName</strong><br>
+                                                <small class="status-muted">@meetingInfo.SubordinateEmail</small>
+                                            </td>
+                                            <td>
+                                                @if (meetingInfo.LastMeetingDate.HasValue)
+                                                {
+                                                    <span class="@(meetingInfo.IsMeetingOverdue() ? "status-overdue" : "status-ok")">
+                                                        @meetingInfo.DaysSinceLastMeeting dagar sedan
+                                                    </span>
+                                                    <br>
+                                                    <small class="status-muted">@meetingInfo.LastMeetingDate.Value.ToString("dd MMM")</small>
+                                                }
+                                                else
+                                                {
+                                                    <span class="status-none">Inget</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                <span class="status-muted">@meetingInfo.MeetingIntervalDays dagar</span>
+                                            </td>
+                                            <td>
+                                                @if (meetingInfo.NextScheduledMeetingDate.HasValue)
+                                                {
+                                                    <span class="status-ok">@meetingInfo.NextScheduledMeetingDate.Value.ToString("dd MMM yyyy")</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="status-muted">Inte inbokat</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                <div class="compliance-icons">
+                                                    @for (int i = 0; i < meetingInfo.MeetingComplianceHistory.Count; i++)
+                                                    {
+                                                        <div class="compliance-icon @(meetingInfo.MeetingComplianceHistory[i] ? "success" : "failed")"
+                                                             title="Period @(i + 1): @(meetingInfo.MeetingComplianceHistory[i] ? "Meeting held" : "No meeting")">
+                                                            @(meetingInfo.MeetingComplianceHistory[i] ? "✓" : "✗")
+                                                        </div>
+                                                    }
+                                                </div>
+                                            </td>
+                                            <td>
+                                                @if (meetingInfo.IsMeetingOverdue())
+                                                {
+                                                    <span class="status-overdue">⚠️ Förfallet</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="status-ok">✅ I tid</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="no-team">
+            <div class="no-team-icon">👥</div>
+            <h3>Inga teammedlemmar ännu</h3>
+            <p>Du har inte lagt till några teammedlemmar ännu. Klicka på "Lägg till teammedlem" för att komma igång med att hantera ditt teams enskilda möten.</p>
+            <a href="/AddSubordinate" class="btn btn-primary">Lägg till din första teammedlem</a>
+        </div>
+    }
+</div>

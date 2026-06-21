@@ -1,0 +1,702 @@
+﻿@page "/OrganizationTree"
+@model ExchangeTest.Pages.OrganizationTreeModel
+@{
+    ViewData["Title"] = "Organization Tree";
+}
+
+<link rel="stylesheet" href="~/css/shared.css" asp-append-version="true" />
+
+<style>
+
+
+    .tree-wrapper {
+        min-width: 100%;
+        display: flex;
+        justify-content: center;
+        padding: 40px 20px;
+        overflow-x: auto; /* Allow horizontal scrolling if needed */
+    }
+
+    .tree {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        position: relative;
+        min-width: max-content; /* Ensure tree expands to fit all content */
+    }
+
+    .tree-node {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        position: relative;
+    }
+
+    .tree-children {
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        margin-top: 60px;
+        position: relative;
+        gap: 60px;
+        flex-wrap: nowrap; /* Prevent wrapping to new lines */
+        min-width: max-content; /* Ensure container expands to fit content */
+    }
+
+        .tree-children::before {
+            content: '';
+            position: absolute;
+            top: -60px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 4px;
+            height: 30px;
+            background: #bdc3c7;
+            z-index: 1;
+        }
+
+        .tree-children::after {
+            content: '';
+            position: absolute;
+            top: -30px;
+            left: var(--horizontal-left, 150px);
+            right: var(--horizontal-right, 150px);
+
+            height: 4px;
+            background: #bdc3c7;
+            z-index: 1;
+        }
+
+        .tree-children.single-child::after {
+            display: none;
+        }
+
+        .tree-children.single-child::before {
+            height: 60px;
+            top: -60px;
+        }
+
+        .tree-children .tree-node::before {
+            content: '';
+            position: absolute;
+            top: -30px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 4px;
+            height: 30px;
+            background: #bdc3c7;
+            z-index: 1;
+        }
+
+        .tree-children.single-child .tree-node::before {
+            display: none;
+        }
+
+    .org-node {
+        width: 300px;
+        padding: 18px;
+        border-radius: 15px;
+        background: white;
+        box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+        border: 3px solid;
+        transition: all 0.3s ease;
+        position: relative;
+        z-index: 2;
+    }
+
+        .org-node:hover {
+            box-shadow: 0 12px 35px rgba(0,0,0,0.15);
+            transform: translateY(-3px);
+        }
+
+        .org-node.level-0 {
+            border-color: #2c3e50;
+            background: linear-gradient(135deg, #3498db 0%, #2c3e50 100%);
+            color: white;
+            font-weight: bold;
+            width: 350px;
+        }
+
+        .org-node.level-1 {
+            border-color: #3498db;
+        }
+
+        .org-node.level-2 {
+            border-color: #27ae60;
+        }
+
+        .org-node.level-3 {
+            border-color: #f39c12;
+        }
+
+        .org-node.level-4 {
+            border-color: #9b59b6;
+        }
+
+        .org-node.level-5 {
+            border-color: #e74c3c;
+        }
+
+    .node-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+    }
+
+    .node-info {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .node-name {
+        font-size: 16px;
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 2px;
+    }
+
+    .node-link {
+        text-decoration: none; /* Explicitly no underline */
+    }
+
+    .node-link {
+        text-decoration: none; /* Explicitly no underline */
+    }
+
+        .node-link:hover {
+            color: #3498db;
+            text-decoration: underline
+            /* No text-decoration line = no underline */
+        }
+
+    .level-indicator {
+        background: #f8f9fa;
+        color: #6c757d;
+        padding: 4px 8px;
+        border-radius: 12px;
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+
+    .meeting-info {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 15px;
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px solid #e9ecef;
+        font-size: 13px;
+    }
+
+    .meeting-detail {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .meeting-label {
+        font-weight: 600;
+        color: #6c757d;
+        margin-bottom: 4px;
+        text-transform: uppercase;
+        font-size: 11px;
+        letter-spacing: 0.5px;
+    }
+
+    .meeting-value {
+        color: #2c3e50;
+        font-weight: 500;
+    }
+
+    .compliance-history {
+        display: flex;
+        gap: 4px;
+        align-items: center;
+        margin-top: 8px;
+    }
+
+    .compliance-indicator {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        border: 2px solid #dee2e6;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10px;
+        font-weight: bold;
+    }
+
+        .compliance-indicator.met {
+            background-color: #27ae60;
+            border-color: #27ae60;
+            color: white;
+        }
+
+        .compliance-indicator.missed {
+            background-color: #e74c3c;
+            border-color: #e74c3c;
+            color: white;
+        }
+
+    .status-indicator {
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .status-good {
+        background-color: #d4edda;
+        color: #155724;
+    }
+
+    .status-due-soon {
+        background-color: #fff3cd;
+        color: #856404;
+    }
+
+    .status-overdue {
+        background-color: #f8d7da;
+        color: #721c24;
+    }
+
+    .statistics-bar {
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        margin-bottom: 30px;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 20px;
+    }
+
+    .stat-item {
+        text-align: center;
+        padding: 15px;
+        border-radius: 8px;
+        background: #f8f9fa;
+    }
+
+    .stat-number {
+        font-size: 32px;
+        font-weight: bold;
+        color: #2c3e50;
+        display: block;
+    }
+
+    .stat-label {
+        font-size: 14px;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-top: 5px;
+    }
+
+    .stat-item.overdue .stat-number {
+        color: #e74c3c;
+    }
+
+    .stat-item.due-soon .stat-number {
+        color: #f39c12;
+    }
+
+    .stat-item.total .stat-number {
+        color: #3498db;
+    }
+
+    .no-subordinates {
+        text-align: center;
+        padding: 40px;
+        color: #6c757d;
+        font-style: italic;
+    }
+
+    .manager-indicator {
+        font-size: 11px;
+        color: #6c757d;
+        margin-top: 2px;
+    }
+
+    @@media (max-width: 768px) {
+        .tree-viewport {
+            height: 60vh;
+        }
+
+        .zoom-controls {
+            top: 10px;
+            right: 10px;
+        }
+
+        .zoom-btn {
+            width: 35px;
+            height: 35px;
+            font-size: 16px;
+        }
+
+        .navigation-hint {
+            font-size: 10px;
+            padding: 8px 12px;
+            bottom: 10px;
+            left: 10px;
+        }
+
+        .statistics-bar {
+            grid-template-columns: 1fr;
+        }
+
+        .node-header {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .meeting-info {
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+    }
+
+    /* Zoom controls */
+    .zoom-controls {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        z-index: 10;
+    }
+
+    .zoom-btn {
+        width: 40px;
+        height: 40px;
+        border: none;
+        border-radius: 8px;
+        background: white;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        font-weight: bold;
+        transition: all 0.2s ease;
+    }
+
+        .zoom-btn:hover {
+            background: #f8f9fa;
+            transform: scale(1.1);
+        }
+
+        .zoom-btn:active {
+            transform: scale(0.95);
+        }
+
+    .zoom-level {
+        background: #3498db;
+        color: white;
+        font-size: 12px;
+        height: 30px;
+        cursor: default;
+    }
+
+        .zoom-level:hover {
+            background: #3498db;
+            transform: none;
+        }
+
+    /* Navigation hint */
+    .navigation-hint {
+        position: absolute;
+        bottom: 20px;
+        left: 20px;
+        background: rgba(0,0,0,0.7);
+        color: white;
+        padding: 10px 15px;
+        border-radius: 8px;
+        font-size: 12px;
+        z-index: 10;
+    }
+
+    /* Zoomable viewport container */
+    .tree-viewport {
+        width: 100%;
+        height: 70vh;
+        border: 2px solid #e9ecef;
+        border-radius: 12px;
+        overflow: hidden;
+        position: relative;
+        background: linear-gradient(45deg, #f8f9fa 25%, transparent 25%), linear-gradient(-45deg, #f8f9fa 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #f8f9fa 75%), linear-gradient(-45deg, transparent 75%, #f8f9fa 75%);
+        background-size: 20px 20px;
+        background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+        box-shadow: inset 0 0 20px rgba(0,0,0,0.1);
+    }
+
+    .tree-canvas {
+        width: 100%;
+        height: 100%;
+        cursor: grab;
+        position: relative;
+        overflow: hidden;
+    }
+
+        .tree-canvas:active {
+            cursor: grabbing;
+        }
+
+    .tree-content {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        transform-origin: center center;
+    }
+</style>
+
+<!-- HEADER AND STATISTICS CONTAINER -->
+<div class="container org-tree-container">
+    <div class="header">
+        <h1>📊 Organisationsschema </h1>
+        <p>Översikt av möten i hela din organisation</p>
+        <div class="header-actions">
+            <a href="/Subordinates" class="btn btn-primary">Till Mitt Team</a>
+            <a href="/AddSubordinate" class="btn btn-success">Hantera Team</a>
+            <a href="/Dashboard" class="btn btn-secondary">Dashboard</a>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger">
+            @Model.ErrorMessage
+        </div>
+    }
+
+    @if (Model.OrganizationRoot != null)
+    {
+        <div class="statistics-bar">
+            <div class="stat-item total">
+                <span class="stat-number">@Model.TotalPeople</span>
+                <div class="stat-label">Medlemmar</div>
+            </div>
+            <div class="stat-item overdue">
+                <span class="stat-number">@Model.OverdueMeetings</span>
+                <div class="stat-label">Förfallna möten</div>
+            </div>
+            <div class="stat-item due-soon">
+                <span class="stat-number">@Model.DueSoonMeetings</span>
+                <div class="stat-label">Förfaller snart</div>
+            </div>
+            <div class="stat-item">
+                @{
+                    var complianceRate = Model.TotalPeople > 0 ? Math.Round(((double)(Model.TotalPeople - Model.OverdueMeetings) / Model.TotalPeople) * 100, 1) : 100;
+                }
+                <span class="stat-number" style="color: @(complianceRate >= 80 ? "#27ae60" : complianceRate >= 60 ? "#f39c12" : "#e74c3c")">@(complianceRate)%</span>
+                <div class="stat-label">Efterlevnad</div>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- SEPARATE TREE CONTAINER -->
+<div class="container org-tree-container">
+    @if (Model.OrganizationRoot != null)
+    {
+        <div class="tree-viewport">
+            <div class="zoom-controls">
+                <button class="zoom-btn" id="zoomIn" title="Zoom In">+</button>
+                <div class="zoom-btn zoom-level" id="zoomLevel">100%</div>
+                <button class="zoom-btn" id="zoomOut" title="Zoom Out">−</button>
+                <button class="zoom-btn" id="resetView" title="Reset View">⌂</button>
+            </div>
+
+            <div class="navigation-hint">
+                💡 Drag to pan • Scroll to zoom • Click home to reset
+            </div>
+
+            <div class="tree-canvas" id="treeCanvas">
+                <div class="tree-content" id="treeContent">
+                    <div class="tree">
+                        @await Html.PartialAsync("_OrgTreeNode", Model.OrganizationRoot)
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="no-subordinates">
+            <h3>No organization data available</h3>
+            <p>You don't have any subordinates in the system yet.</p>
+            <a href="/AddSubordinate" class="btn btn-primary">Add Your First Subordinate</a>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+
+        // calcs length of horizontal lines between parent and child nodes
+        function fixHorizontalLines() {
+            document.querySelectorAll('.tree-children').forEach(container => {
+                const childNodes = container.querySelectorAll(':scope > .tree-node');
+
+                if (childNodes.length > 1) {
+                    // Get the actual positions of first and last child centers
+                    const containerRect = container.getBoundingClientRect();
+                    const firstChildRect = childNodes[0].getBoundingClientRect();
+                    const lastChildRect = childNodes[childNodes.length - 1].getBoundingClientRect();
+
+                    // Calculate distance from container edges to child centers
+                    const leftDistance = (firstChildRect.left + firstChildRect.width/2) - containerRect.left;
+                    const rightDistance = containerRect.right - (lastChildRect.left + lastChildRect.width/2);
+
+                    // Apply the distances
+                    container.style.setProperty('--horizontal-left', leftDistance + 'px');
+                    container.style.setProperty('--horizontal-right', rightDistance + 'px');
+
+                    console.log(`Container children: ${childNodes.length}, left: ${leftDistance}px, right: ${rightDistance}px`);
+                }
+            });
+        }
+
+        // Call after DOM loads and after any zoom/resize
+        document.addEventListener('DOMContentLoaded', fixHorizontalLines);
+        window.addEventListener('resize', fixHorizontalLines);
+
+
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const viewport = document.querySelector('.tree-viewport');
+            const canvas = document.getElementById('treeCanvas');
+            const content = document.getElementById('treeContent');
+            const zoomInBtn = document.getElementById('zoomIn');
+            const zoomOutBtn = document.getElementById('zoomOut');
+            const resetViewBtn = document.getElementById('resetView');
+            const zoomLevelDisplay = document.getElementById('zoomLevel');
+
+            let scale = 1;
+            let panX = 0;
+            let panY = 0;
+            let isDragging = false;
+            let lastX = 0;
+            let lastY = 0;
+
+            const minScale = 0.3;
+            const maxScale = 2.5;
+            const scaleStep = 0.2;
+
+            function updateTransform() {
+                // Apply transform to content only, preserving centering
+                content.style.transform = `translate(calc(-50% + ${panX}px), calc(-50% + ${panY}px)) scale(${scale})`;
+                zoomLevelDisplay.textContent = Math.round(scale * 100) + '%';
+            }
+
+            function resetView() {
+                scale = 1;
+                panX = 0;
+                panY = 0;
+                updateTransform();
+            }
+
+            function zoomIn() {
+                if (scale < maxScale) {
+                    scale = Math.min(scale + scaleStep, maxScale);
+                    updateTransform();
+                }
+            }
+
+            function zoomOut() {
+                if (scale > minScale) {
+                    scale = Math.max(scale - scaleStep, minScale);
+                    updateTransform();
+                }
+            }
+
+            // Button event listeners
+            zoomInBtn.addEventListener('click', zoomIn);
+            zoomOutBtn.addEventListener('click', zoomOut);
+            resetViewBtn.addEventListener('click', resetView);
+
+            // Mouse wheel zoom
+            viewport.addEventListener('wheel', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+
+                if (e.deltaY < 0) {
+                    zoomIn();
+                } else {
+                    zoomOut();
+                }
+            });
+
+            // Pan functionality
+            canvas.addEventListener('mousedown', function(e) {
+                isDragging = true;
+                lastX = e.clientX;
+                lastY = e.clientY;
+                e.preventDefault();
+                e.stopPropagation();
+            });
+
+            document.addEventListener('mousemove', function(e) {
+                if (isDragging) {
+                    const deltaX = e.clientX - lastX;
+                    const deltaY = e.clientY - lastY;
+
+                    panX += deltaX;
+                    panY += deltaY;
+
+                    lastX = e.clientX;
+                    lastY = e.clientY;
+
+                    updateTransform();
+                }
+            });
+
+            document.addEventListener('mouseup', function() {
+                isDragging = false;
+            });
+
+            // Touch support
+            canvas.addEventListener('touchstart', function(e) {
+                if (e.touches.length === 1) {
+                    isDragging = true;
+                    lastX = e.touches[0].clientX;
+                    lastY = e.touches[0].clientY;
+                    e.preventDefault();
+                }
+            });
+
+            canvas.addEventListener('touchmove', function(e) {
+                if (isDragging && e.touches.length === 1) {
+                    const deltaX = e.touches[0].clientX - lastX;
+                    const deltaY = e.touches[0].clientY - lastY;
+
+                    panX += deltaX;
+                    panY += deltaY;
+
+                    lastX = e.touches[0].clientX;
+                    lastY = e.touches[0].clientY;
+
+                    updateTransform();
+                    e.preventDefault();
+                }
+            });
+
+            canvas.addEventListener('touchend', function() {
+                isDragging = false;
+            });
+
+            // Initialize
+            updateTransform();
+
+            console.log('Interactive Organization Tree loaded');
+        });
+    </script>
+}

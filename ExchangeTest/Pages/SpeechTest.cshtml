@@ -1,0 +1,121 @@
+@page
+@model ExchangeTest.Pages.SpeechTestModel
+@{
+    ViewData["Title"] = "Speech Service Test";
+}
+
+<div class="container">
+    <div class="header">
+        <h1>🎤 Speech Service Test</h1>
+        <p>Test your Azure Speech Service configuration</p>
+        <div class="header-actions">
+            <a href="/Dashboard" class="nav-link">← Back to Dashboard</a>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(ViewData["TestResult"] as string))
+    {
+        <div class="alert alert-info">
+            @ViewData["TestResult"]
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(ViewData["ErrorMessage"] as string))
+    {
+        <div class="alert alert-danger">
+            @ViewData["ErrorMessage"]
+        </div>
+    }
+
+    @if (Model.IsProcessing && Model.JobId != null)
+    {
+        <div class="alert alert-info" id="processing-banner">
+            <strong>⏳ Transcribing...</strong> This may take a few minutes for longer recordings. You can stay on this page — the result will appear automatically.
+        </div>
+        <div id="transcription-result" style="display:none;">
+            <div class="alert alert-success">
+                <h5>✅ Transcription Result:</h5>
+                <pre id="transcription-text" style="background:#f8f9fa;padding:15px;border-radius:5px;white-space:pre-wrap;"></pre>
+            </div>
+        </div>
+        <div id="transcription-error" style="display:none;" class="alert alert-danger"></div>
+
+        <script>
+            (function () {
+                var jobId = '@Model.JobId';
+                var interval = setInterval(function () {
+                    fetch('/SpeechTest?handler=PollStatus&jobId=' + jobId)
+                        .then(function (r) { return r.json(); })
+                        .then(function (data) {
+                            if (data.done) {
+                                clearInterval(interval);
+                                document.getElementById('processing-banner').style.display = 'none';
+                                if (data.error) {
+                                    var errEl = document.getElementById('transcription-error');
+                                    errEl.textContent = '❌ ' + data.error;
+                                    errEl.style.display = 'block';
+                                } else {
+                                    document.getElementById('transcription-text').textContent = data.result || 'No speech recognized.';
+                                    document.getElementById('transcription-result').style.display = 'block';
+                                }
+                            }
+                        })
+                        .catch(function (err) {
+                            console.error('Poll error:', err);
+                        });
+                }, 3000);
+            })();
+        </script>
+    }
+
+    <div class="section">
+        <h2>Configuration Status</h2>
+        <p><strong>Speech Service:</strong> @(Model.IsConfigured ? "✅ Configured" : "❌ Not Configured")</p>
+        @if (Model.IsConfigured)
+        {
+            <p><strong>API Key:</strong> @Model.MaskedKey</p>
+        }
+
+        @if (!Model.IsConfigured)
+        {
+            <div class="alert alert-warning">
+                <strong>Setup Required:</strong>
+                <ol>
+                    <li>Right-click your project in Visual Studio</li>
+                    <li>Select "Manage User Secrets"</li>
+                    <li>Add your Azure Speech Service credentials</li>
+                </ol>
+            </div>
+        }
+        else
+        {
+            <form method="post" asp-page-handler="TestConnection">
+                <button type="submit" class="btn btn-primary">Test Connection</button>
+            </form>
+        }
+    </div>
+
+    @if (Model.IsConfigured)
+    {
+        <div class="section">
+            <h2>Test Transcription</h2>
+            <form method="post" enctype="multipart/form-data" asp-page-handler="TestTranscription">
+                <div class="form-group">
+                    <label class="form-label">Select Audio File:</label>
+                    <input type="file" name="testAudioFile" class="form-control" accept="audio/*" required />
+                    <small class="text-muted">Supports: WAV, MP3, M4A, OGG, FLAC (Max: 100MB)</small>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Language:</label>
+                    <select name="language" class="form-control">
+                        <option value="sv-SE">Swedish (sv-SE)</option>
+                        <option value="en-US">English (en-US)</option>
+                        <option value="fa-IR">Farsi (fa-IR)</option>
+                        <option value="ar-SA">Arabic (ar-SA)</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-success">🎤 Test Transcription</button>
+            </form>
+        </div>
+    }
+</div>
