@@ -365,3 +365,4 @@ FodyWeavers.xsd
 # App secrets and local data
 secure.key
 *.db
+keys/
